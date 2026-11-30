@@ -141,9 +141,9 @@ export class Table {
     this.renderer.setSize(w,h,false);
     this.camera.aspect=aspect;
     this.camera.fov=aspect<.8?65:aspect<1.25?52:43;
-    const z=aspect<.8?7.85:6.65;
+    const z=aspect<.8?6.6:6.4;
     this.camera.position.set(0,4.4,z);
-    this.camera.lookAt(0,1.33,0);
+    this.camera.lookAt(0,1.05,.24);
     this.camera.updateProjectionMatrix();
   }
 
@@ -241,6 +241,7 @@ export class Table {
       graphic.rotation.x=top?-Math.PI/2:Math.PI/2;
       graphic.userData.ownGeometry=true;
     }
+    if(face&&card)token.rotation.x=-.16;
     if(!face){token.rotation.z=Math.PI;token.position.y=.073;}
     return token;
   }

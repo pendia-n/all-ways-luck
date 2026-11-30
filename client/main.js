@@ -1,22 +1,14 @@
-import { games, shuffle, makeRound, count, compare, handResult, throwRps } from './rules.js';
+import { games, cardRank, count } from './rules.js';
 import { Table } from './table.js';
+import { score } from './music.js';
 
 const node=id=>document.getElementById(id);
-const scene=node('scene');
-const menu=node('menu'), hud=node('hud'), labels=node('prop-labels'), status=node('status');
-const hint=node('hint'), streakLabel=node('streak'), time=node('timer'), retry=node('retry');
-const names=Object.keys(games);
-const cards=hand=>count(hand.map(card=>card.rank));
-let mode='menu', game='', practice='', round=null, previous=performance.now(), deadline=0, nextAt=null;
-let labelsKey='', streak=0, best=0, bag=[], intro=null;
-try{best=Math.max(0,Number(localStorage.getItem('all-ways-best'))||0);}catch{}
+const scene=node('scene'),menu=node('menu'),hud=node('hud'),labels=node('prop-labels'),status=node('status');
+const hint=node('hint'),streakLabel=node('streak'),time=node('timer'),retry=node('retry'), music=score('duel');
+let mode='menu',game='',run=null,seen=-1,previous=performance.now(),offset=0,labelsKey='',intro=null,waiting=false,signed=false;
 let table;
-try { table=new Table(scene,act); }
-catch {
-  node('start').disabled=true; node('practice').hidden=true;
-  hint.textContent='This browser could not start the 3D table. Try a browser with WebGL enabled.';
-}
-const letter=(index)=>Number(index)+1;
+try{table=new Table(scene,act);}catch{node('start').disabled=true;hint.textContent='This browser could not start 3D.';}
+const letter=index=>Number(index)+1;
 const playLabels={
   blackjack:[['hit','Draw card'],['stand','Stand']],
   rps:[['rock','Rock'],['paper','Paper'],['scissors','Scissors']],
@@ -24,56 +16,6 @@ const playLabels={
   chopsticks:Array.from({length:5},(_,i)=>['stick:'+i,'']),
   jester:Array.from({length:3},(_,i)=>['jester:'+i,'']),
 };
-
-for(const id of names){
-  const button=document.createElement('button');
-  button.type='button';
-  button.textContent=games[id].name;
-  button.addEventListener('click',()=>begin(id));
-  node('practice-list').append(button);
-}
-node('start').addEventListener('click',()=>begin());
-node('back').addEventListener('click',leave);
-retry.addEventListener('click',()=>begin(practice));
-window.addEventListener('keydown',event=>{
-  if(event.key==='Escape'&&mode!=='menu'){event.preventDefault();leave();return;}
-  if(mode!=='play'||!/^[1-5]$/.test(event.key)||event.repeat)return;
-  const choice=playLabels[game][Number(event.key)-1];
-  if(choice){event.preventDefault();act(choice[0]);}
-});
-
-function labelScore(){
-  streakLabel.textContent=practice?'Practice':streak+' won';
-  node('best').textContent=best?'Best streak · '+best:'';
-}
-labelScore();
-
-function begin(pick=''){
-  if(!table)return;
-  practice=pick;bag=[];streak=0;
-  menu.hidden=true;hud.hidden=false;labels.hidden=false;status.hidden=true;retry.hidden=true;
-  node('back').hidden=false;
-  deal(pick||nextGame());
-}
-
-function nextGame(){
-  if(!bag.length)bag=shuffle(names);
-  return bag.pop();
-}
-
-function leave(){
-  mode='menu';game='';intro=null;nextAt=null;
-  drawMenu();
-  menu.hidden=false;hud.hidden=true;labels.hidden=true;retry.hidden=true;status.hidden=true;
-  node('back').hidden=true;
-  hint.textContent='Play free with a mouse, touch, or keyboard.';
-  node('start').focus({preventScroll:true});
-}
-
-function notify(message){
-  status.hidden=!message;
-  status.textContent=message;
-}
 
 function renderProps(){
   const set=mode==='play'?playLabels[game]:[];
@@ -101,126 +43,116 @@ function renderProps(){
   }
 }
 
-function drawMenu(){
-  table.diceCup();
-  table.props.clear();
-}
 
-function deal(id, keepTime=false){
-  game=id;round=makeRound(id);
-  nextAt=null;intro=null;
-  labelScore();
-  notify('');
-  hint.textContent=games[id].hint;
-  node('round-name').textContent=games[id].name;
-  if(!keepTime)deadline=performance.now()+15000;
-  mode='play';
-  if(id==='blackjack')table.blackjack(round);
-  else if(id==='rps')table.rps(round);
-  else if(id==='dice')table.diceCup();
-  else if(id==='chopsticks')table.sticks(round);
-  else{
-    mode='shuffle';
-    if(!keepTime)deadline+=1710;
-    intro=table.jester();
-    intro.slots=table.jesterMix(intro,round,()=>{
-      if(mode==='shuffle'){mode='play';renderProps();}
-    });
-  }
-  renderProps();
+async function request(path,payload){
+ const response=await fetch('/api/'+path,payload?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}:undefined);
+ const data=await response.json();
+ if(!response.ok)throw new Error(data.error??'Could not reach the table.');
+ return data;
 }
-
-function finish(outcome, caption){
-  const now=performance.now();
-  if(outcome==='win'&&!practice){
-    streak++;
-    if(streak>best){
-      best=streak;
-      try{localStorage.setItem('all-ways-best',String(best));}catch{}
-    }
-    labelScore();
-  }
-  let prefix=outcome==='win'?'You win':outcome==='tie'?'Tie':'Dealer wins';
-  if(caption==='Time ran out')prefix=caption;
-  notify(caption===prefix?prefix:prefix+' · '+caption);
-  mode='result';
-  renderProps();
-  if(outcome==='tie'&&deadline>now+550){
-    nextAt={when:now+550, game, sameClock:true};
-  }else if(outcome==='win'&&!practice){
-    nextAt={when:now+1450,game:nextGame(),sameClock:false};
-  }else{
-    retry.textContent=practice?'Try again':'Play again';
-    retry.hidden=false;
-    if(outcome!=='win'&&!practice)hint.textContent=streak===1?'Run ended with 1 win.':('Run ended with '+streak+' wins.');
-  }
+function note(message){status.textContent=message;status.hidden=!message;}
+function menuView(){
+ mode='menu';menu.hidden=false;hud.hidden=true;labels.hidden=true;retry.hidden=true;node('back').hidden=true;
+ node('hand-readout').hidden=true;
+ table?.diceCup();table?.props.clear();
 }
-
-function act(action, gesture={}){
-  if(mode!=='play'||performance.now()>=deadline||!table.props.has(action))return;
-  if(game==='blackjack'){
-    if(action==='hit'){
-      round.player.push(round.deck.pop());
-      const yours=cards(round.player);
-      table.blackjack(round,'hit');
-      if(yours>21){
-        mode='animating';
-        table.animate(.46,()=>{},()=>{
-          round.revealed=true;table.blackjack(round,'stand');
-          finish('loss','You busted at '+yours);
-        });
-      }
-      return;
-    }
-    round.revealed=true;
-    while(cards(round.rival)<17)round.rival.push(round.deck.pop());
-    table.blackjack(round,'stand');
-    const yours=cards(round.player),rivals=cards(round.rival);
-    finish(handResult(yours,rivals),yours+' to '+rivals);
-  }else if(game==='rps'){
-    round.choice=action;round.revealed=true;
-    table.rps(round);
-    finish(throwRps(action,round.rival),action+' vs. '+round.rival);
-  }else if(game==='dice'){
-    mode='animating';
-    renderProps();
-    table.roll(round,gesture.motion??0,()=>finish(compare(round.player,round.rival),round.player+' to '+round.rival));
-  }else if(game==='chopsticks'){
-    round.revealed=true;round.choice=Number(action.split(':')[1]);
-    table.sticks(round);
-    const yours=round.sticks[round.choice];
-    finish(compare(yours,round.rival),'Stick '+yours+' vs. '+round.rival);
-  }else{
-    const yours=Number(action.split(':')[1])===round.target;
-    const rival=round.rival===round.target;
-    table.jesterReveal(intro,round);
-    finish(compare(Number(yours),Number(rival)),yours?'You found the Jester':'The Jester was under cover '+letter(round.target));
-  }
+function readHand(hand){
+ const suits=['♠','♥','♣','♦'];
+ const name=hand.player.map(card=>cardRank(card.rank)+suits[card.suit]).join('  ');
+ node('hand-readout').textContent=name+' · '+count(hand.player.map(card=>card.rank));
 }
-
+function receive(data){
+ offset=data.now-Date.now();
+ if(!data.run)return;
+ const old=run,newRun=old?.id!==data.run.id;
+ run=data.run;
+ if(seen===run.seq&&!newRun&&mode!=='menu')return;
+ seen=run.seq;
+ const oldGame=game,r=run.round;
+ game=r.name;
+ menu.hidden=true;hud.hidden=false;labels.hidden=false;node('back').hidden=run.ended;
+ node('round-name').textContent=games[game].name;
+ hint.textContent=games[game].hint;
+ streakLabel.textContent=run.wins+' won · '+run.earned+' tokens earned';
+ node('hand-readout').hidden=game!=='blackjack';
+ if(game==='blackjack')readHand(r.hand);
+ const ending=Boolean(r.outcome);
+ mode=ending?'result':'play';
+ const state=r.hand;
+ if(game==='blackjack')table.blackjack(state,ending?'stand':oldGame===game&&!newRun&&old?.round.hand.player?.length<state.player.length?'hit':undefined);
+ else if(game==='rps')table.rps(state.choice?state:{});
+ else if(game==='chopsticks')table.sticks(Number.isInteger(state.choice)?state:{sticks:[0,0,0,0,0]});
+ else if(game==='dice'){
+  if(ending&&r.caption!=='Time ran out')table.roll(state,0,()=>{});
+  else table.diceCup();
+ }else if(!ending){
+  mode='shuffle';
+  intro=table.jester();
+  intro.slots=table.jesterMix(intro,state,()=>{if(mode==='shuffle'){mode='play';renderProps();}});
+ }else if(intro&&Number.isInteger(state.target))table.jesterReveal(intro,state);
+ if(ending){
+  const heading=r.outcome==='win'?'You win':r.outcome==='tie'?'Tie':'Run over';
+  note(heading+' · '+r.caption+(run.ended&&run.charge?' · '+run.charge+' tokens lost':''));
+ }else note('');
+ retry.hidden=!run.ended;
+ if(run.ended)music.pause();
+ renderProps();
+}
+async function operation(path,body){
+ if(waiting)return;
+ waiting=true;
+ try{receive(await request(path,body));}
+ catch(error){note(error.message);}
+ finally{waiting=false;}
+}
+async function begin(){
+ if(!table)return;
+ if(!signed){location.href='/auth/start';return;}
+ music.start();
+ await operation('start',{previous:run?.id});
+ if(mode==='menu')music.pause();
+}
+function act(action){
+ if(mode!=='play'||!table.props.has(action)||Date.now()+offset>=run.round.deadline)return;
+ void operation('act',{id:run.id,seq:run.seq,action});
+}
+node('start').addEventListener('click',begin);
+retry.addEventListener('click',begin);
+node('music').addEventListener('click',e=>{e.currentTarget.textContent=music.toggle()?'Mute music':'Play music';});
+node('back').addEventListener('click',()=>{
+ if(run&&!run.ended&&confirm('End this run? An early loss can cost tokens.'))void operation('leave',{id:run.id,seq:run.seq});
+});
+window.addEventListener('keydown',event=>{
+ if(mode!=='play'||!/^[1-5]$/.test(event.key)||event.repeat)return;
+ const choice=playLabels[game][Number(event.key)-1];
+ if(choice){event.preventDefault();act(choice[0]);}
+});
 function tick(now){
-  const dt=Math.min(.06,(now-previous)/1000);
-  previous=now;
-  if(table){
-    if(nextAt&&now>=nextAt.when){
-      deal(nextAt.game,nextAt.sameClock);
-    }
-    if(mode!=='menu'){
-      const remain=Math.min(15,Math.max(0,(deadline-now)/1000));
-      time.querySelector('strong').textContent=Math.ceil(remain);
-      time.querySelector('progress').value=remain;
-      time.classList.toggle('low',remain<=4);
-      if(remain<=0&&(mode==='play'||mode==='shuffle')){
-        table.props.clear();
-        finish('loss','Time ran out');
-      }
-    }
-    table.frame(dt);
-    if(mode==='play')renderProps();
+ const dt=Math.min(.06,(now-previous)/1000);previous=now;
+ if(run&&!run.ended&&mode!=='menu'){
+  const ms=Date.now()+offset;
+  const remain=Math.min(15,Math.max(0,(run.round.deadline-ms)/1000));
+  time.querySelector('strong').textContent=Math.ceil(remain);
+  time.querySelector('progress').value=remain;
+  time.classList.toggle('low',remain<=4);
+  if((run.round.advanceAt&&ms>=run.round.advanceAt)||(!run.round.outcome&&remain<=0)){
+   if(now>lastRefresh+500){lastRefresh=now;void operation('state');}
   }
-  requestAnimationFrame(tick);
+ }
+ table.frame(dt);
+ if(mode==='play')renderProps();
+ requestAnimationFrame(tick);
 }
+let lastRefresh=0;
 if(table){
-  drawMenu();
-  requestAnimationFrame(tick);
+ menuView();
+ requestAnimationFrame(tick);
+ request('session').then(async session=>{
+  signed=Boolean(session.username);
+  if(!signed){node('start').textContent='Sign in to start';return;}
+  const data=await request('state');
+  if(data.run&&!data.run.ended){
+   run=data.run;node('start').textContent='Resume run';
+  }else if(data.run)run=data.run;
+ }).catch(error=>note(error.message));
 }

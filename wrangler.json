@@ -3,6 +3,41 @@
   "main": "worker.js",
   "compatibility_date": "2026-11-30",
   "workers_dev": false,
-  "routes": [{ "pattern": "allways-luck.balagan.live", "custom_domain": true }],
-  "assets": { "directory": "dist", "binding": "ASSETS", "run_worker_first": true }
+  "routes": [
+    {
+      "pattern": "allways-luck.balagan.live",
+      "custom_domain": true
+    }
+  ],
+  "assets": {
+    "directory": "dist",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "services": [
+    {
+      "binding": "BALAGAN",
+      "service": "balagan"
+    },
+    {
+      "binding": "WALLET",
+      "service": "balagan-game-wallet"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "RUNS",
+        "class_name": "Runs"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "Runs"
+      ]
+    }
+  ]
 }

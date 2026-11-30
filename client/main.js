@@ -3,6 +3,7 @@ import { Table } from './table.js';
 import { score } from './music.js';
 
 const node=id=>document.getElementById(id);
+const label=(element,key)=>{element.dataset.l10n=key;element.textContent=window.balaganText?.(key)??key;};
 const scene=node('scene'),menu=node('menu'),hud=node('hud'),labels=node('prop-labels'),status=node('status');
 const hint=node('hint'),streakLabel=node('streak'),time=node('timer'),retry=node('retry'), music=score('duel');
 let mode='menu',game='',run=null,seen=-1,previous=performance.now(),offset=0,labelsKey='',intro=null,waiting=false,signed=false;
@@ -91,7 +92,7 @@ function receive(data){
   intro.slots=table.jesterMix(intro,state,()=>{if(mode==='shuffle'){mode='play';renderProps();}});
  }else if(intro&&Number.isInteger(state.target))table.jesterReveal(intro,state);
  if(ending){
-  const heading=r.outcome==='win'?'You win':r.outcome==='tie'?'Tie':'Run over';
+  const heading=run.ended?'Run over':r.outcome==='win'?'You win':r.outcome==='tie'?'Tie':'Run over';
   note(heading+' · '+r.caption+(run.ended&&run.charge?' · '+run.charge+' tokens lost':''));
  }else note('');
  retry.hidden=!run.ended;
@@ -118,7 +119,7 @@ function act(action){
 }
 node('start').addEventListener('click',begin);
 retry.addEventListener('click',begin);
-node('music').addEventListener('click',e=>{e.currentTarget.textContent=music.toggle()?'Mute music':'Play music';});
+node('music').addEventListener('click',e=>{label(e.currentTarget,music.toggle()?'Mute music':'Play music');});
 node('back').addEventListener('click',()=>{
  if(run&&!run.ended&&confirm('End this run? An early loss can cost tokens.'))void operation('leave',{id:run.id,seq:run.seq});
 });
@@ -149,10 +150,10 @@ if(table){
  requestAnimationFrame(tick);
  request('session').then(async session=>{
   signed=Boolean(session.username);
-  if(!signed){node('start').textContent='Sign in to start';return;}
+  if(!signed){label(node('start'),'Sign in to start');return;}
   const data=await request('state');
   if(data.run&&!data.run.ended){
-   run=data.run;node('start').textContent='Resume run';
+   run=data.run;label(node('start'),'Resume run');
   }else if(data.run)run=data.run;
  }).catch(error=>note(error.message));
 }

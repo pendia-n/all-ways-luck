@@ -121,7 +121,7 @@ node('start').addEventListener('click',begin);
 retry.addEventListener('click',begin);
 node('music').addEventListener('click',e=>{label(e.currentTarget,music.toggle()?'Mute music':'Play music');});
 node('back').addEventListener('click',()=>{
- if(run&&!run.ended&&confirm('End this run? An early loss can cost tokens.'))void operation('leave',{id:run.id,seq:run.seq});
+ if(run&&!run.ended&&confirm(window.balaganText?.('End this run? An early loss can cost tokens.')??'End this run? An early loss can cost tokens.'))void operation('leave',{id:run.id,seq:run.seq});
 });
 window.addEventListener('keydown',event=>{
  if(mode!=='play'||!/^[1-5]$/.test(event.key)||event.repeat)return;

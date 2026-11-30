@@ -9,16 +9,16 @@
   <link rel="stylesheet" href="/table.css">
   <script type="module" src="/duel.js"></script>
   <title>All Ways Luck · Balagan</title>
-</head>
+<script src="https://balagan.live/locale.js" defer></script></head>
 <body>
   <main>
-    <header><a href="https://balagan.live/">← Balagan</a><a class="brand" href="/"><img src="/logo.svg" alt="">All Ways Luck</a><button type="button" id="back" hidden>Leave table</button></header>
+    <header><a href="https://balagan.live/">← Balagan</a><a class="brand" href="/"><img src="/logo.svg" alt="">All Ways Luck</a><button type="button" id="back" hidden data-l10n="Leave table">Leave table</button></header>
     <section id="table" aria-label="3D game table">
       <canvas id="scene" aria-label="Tabletop and machine dealer"></canvas>
       <section id="menu">
         <h1>All Ways<br> Luck</h1>
         <p>Beat the dealer in five fast tabletop games. One loss ends the streak.</p>
-        <button type="button" class="gold" id="start">Start run</button>
+        <button type="button" class="gold" id="start" data-l10n="Start run">Start run</button>
         <p>Start free with a 15-token balance. Lose 10 tokens in rounds 1–5 or 5 in rounds 6–10. Each 30 wins in one run earns 10 tokens.</p>
       </section>
       <div id="hud" hidden>
@@ -28,9 +28,9 @@
       <div id="hand-readout" aria-live="polite" hidden></div>
       <div id="status" aria-live="polite" hidden></div>
       <div id="prop-labels" hidden></div>
-      <button id="retry" class="gold" type="button" hidden>Play again</button>
+      <button id="retry" class="gold" type="button" hidden data-l10n="Play again">Play again</button>
     </section>
-    <footer><p id="hint">Play free with a mouse, touch, or keyboard.</p><button type="button" id="music">Mute music</button></footer>
+    <footer><p id="hint">Play free with a mouse, touch, or keyboard.</p><button type="button" id="music" data-l10n="Mute music">Mute music</button></footer>
   </main>
 </body>
 </html>

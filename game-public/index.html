@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#22151b">
+  <meta name="description" content="Five fast tabletop duels against a mechanical dealer. Play the pieces and keep your streak alive.">
+  <link rel="icon" href="/favicon.png" type="image/png">
+  <link rel="stylesheet" href="/table.css">
+  <script type="module" src="/duel.js"></script>
+  <title>All Ways Luck · Balagan</title>
+</head>
+<body>
+  <main>
+    <header><a href="https://balagan.live/">← Balagan</a><a class="brand" href="/">All Ways Luck</a><button type="button" id="back" hidden>Leave table</button></header>
+    <section id="table" aria-label="3D game table">
+      <canvas id="scene" aria-label="Tabletop and machine dealer"></canvas>
+      <section id="menu">
+        <h1>All Ways<br>Luck</h1>
+        <p>Beat the dealer in five fast tabletop games. One loss ends the streak.</p>
+        <button type="button" class="gold" id="start">Take a seat</button>
+        <details id="practice">
+          <summary>Try a game</summary>
+          <div id="practice-list"></div>
+        </details>
+      </section>
+      <div id="hud" hidden>
+        <div class="score"><span id="round-name"></span><span id="streak"></span></div>
+        <div id="timer" role="timer"><strong>15</strong><progress value="15" max="15" aria-label="Seconds remaining"></progress></div>
+      </div>
+      <div id="status" aria-live="polite" hidden></div>
+      <div id="prop-labels" hidden></div>
+      <button id="retry" class="gold" type="button" hidden>Play again</button>
+    </section>
+    <footer><p id="hint">Play free with a mouse, touch, or keyboard.</p><span id="best"></span></footer>
+  </main>
+</body>
+</html>

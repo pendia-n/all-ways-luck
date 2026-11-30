@@ -40,3 +40,4 @@ footer{min-height:3.4rem;display:flex;justify-content:space-between;align-items:
 footer p{margin:0}
 #best{white-space:nowrap}
 @media(max-width:650px){#table{align-items:end;min-height:34rem;}#menu{padding:.95rem;}#menu h1{font-size:3.2rem;line-height:.88;margin:.3rem 0 .6rem;}#menu h1 br{display:none;}#menu p{font-size:.86rem;margin-bottom:.65rem}header .brand{font-size:1.15rem}header button{padding:.35rem .48rem;font-size:.75rem}footer{font-size:.74rem}}
+.brand{display:inline-flex;gap:.45rem;align-items:center}.brand img{width:1.65rem;height:1.65rem;object-fit:contain}

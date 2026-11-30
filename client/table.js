@@ -279,20 +279,18 @@ export class Table {
 
   throwPiece(kind,group){
     model(group,baseRound,wood,[0,.047,0],[.92,.09,.87]);
-    if(kind==='rock'){
-      const rock=model(group,baseHex,quartz,[0,.32,0],[.62,.53,.51]);
-      rock.rotation.set(.25,.32,-.09);
-      model(group,baseHex,softJest,[.05,.44,-.02],[.42,.29,.4]).rotation.y=.5;
-    }else if(kind==='paper'){
-      for(let n=0;n<3;n++){
-        model(group,unit,n===2?cream:brass,[.015*n,.14+n*.047,-.03*n],[.51,.04,.67]).rotation.y=.16*n-.14;
-      }
-    }else{
-      for(const sign of [-1,1]){
-        const blade=model(group,unit,jade,[sign*.07,.20,-.08],[.111,.086,.54]);blade.rotation.y=sign*.56;
-        const grip=model(group,ringBase,burgundy,[sign*.17,.217,.135],[.29,.24,1.4]);grip.rotation.x=-Math.PI/2;
-      }
+    const material=kind==='rock'?quartz:kind==='paper'?cream:jade;
+    const joint=new T.Group();joint.position.set(0,.19,0);joint.rotation.x=-.22;group.add(joint);
+    model(joint,smoothOrb,material,[0,.20,0],[.54,.39,.41]);
+    model(joint,baseHex,brass,[0,.015,0],[.36,.14,.36]);
+    for(let i=0;i<4;i++){
+      const extended=kind==='paper'||(kind==='scissors'&&i>=2);
+      const digit=model(joint,spinGeometry,material,[(i-1.5)*.125,extended?.49:.28,extended?-.016:.20],[.105,extended?.26:.116,.10]);
+      digit.rotation.z=kind==='scissors'&&extended?(i===2?.20:-.27):(i-1.5)*-.12;
+      digit.rotation.x=extended?-.12:1.03;
     }
+    model(joint,spinGeometry,material,[-.25,.18,.09],[.12,.19,.135]).rotation.z=.71;
+
   }
 
   rps(state){
@@ -344,6 +342,10 @@ export class Table {
   roll(state,motion,finished){
     this.clear();
     const time=motion>14?.84:.74;
+    const tray=this.prop(null,0,.22);
+    model(tray,unit,cloth,[0,.022,0],[2.78,.043,1.43]);
+    for(const x of [-1.41,1.41])model(tray,unit,brass,[x,.07,0],[.10,.13,1.56]);
+    for(const z of [-.76,.76])model(tray,unit,brass,[0,.07,z],[2.85,.13,.10]);
     const dice=[this.die(0,-.79),this.die(1,.79)];
     const pips=[state.player,state.rival];
     const targets=dice.map(({dirs},i)=>{
@@ -398,9 +400,8 @@ export class Table {
     }
     const covers=Array.from({length:3},(_,i)=>{
       const cup=this.prop(null,(i-1)*1.24,.62);
-      model(cup,baseHex,cloth,[0,.31,0],[.84,.61,.82]);
-      model(cup,baseHex,brass,[0,.59,0],[.77,.09,.77]);
-      model(cup,smoothOrb,brass,[0,.71,0],[.14,.16,.14]);
+      const back=this.card(null,0,0,false,cup);
+      back.scale.set(1.65,1.25,1.48);
       return cup;
     });
     return {pawn,covers};
@@ -443,6 +444,6 @@ export class Table {
     pieces.pawn.position.x=(state.target-1)*1.24;
     const cover=pieces.slots[state.target];
     this.props.clear();
-    this.animate(.28,t=>{ cover.position.y=.91+t*.83; });
+    this.animate(.28,t=>{ cover.position.y=.91+t*.67;cover.rotation.x=-2.4*t; });
   }
 }

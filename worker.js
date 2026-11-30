@@ -48,7 +48,10 @@ export class Runs extends DurableObject {
  finish(run,outcome,caption,now){
   const round=run.round;
   round.outcome=outcome;round.caption=caption;
-  if(outcome==='tie'&&round.deadline>now+650){round.advanceAt=now+600;return;}
+  if(outcome==='tie'){
+   if(round.deadline>now+60){round.advanceAt=Math.min(now+600,round.deadline-30);return;}
+   round.outcome='loss';round.caption='Time ran out';
+  }
   if(outcome==='win'){
    run.wins++;round.advanceAt=now+1400;
    if(run.wins===10)this.queue(run,'luck-settle',{charge:0});

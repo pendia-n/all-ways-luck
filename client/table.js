@@ -77,6 +77,7 @@ export class Table {
     this.props=new Map();
     this.animations=[];
     this.textures=new Map();
+    this.reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.location=new T.Vector3();
     this.scene.add(new T.HemisphereLight(0xf6d5cf,0x51375b,2.5));
     const sun=new T.DirectionalLight(0xffcf92,3.1);
@@ -115,6 +116,10 @@ export class Table {
     });
 
     new ResizeObserver(()=>this.resize()).observe(canvas);
+    canvas.addEventListener('pointermove',event=>{
+      if(event.pointerType==='mouse')this.hover=this.hit(event);
+    });
+    canvas.addEventListener('pointerleave',()=>{this.hover=null;});
     canvas.addEventListener('pointerdown',event=>{
       if(!event.isPrimary)return;
       const prop=this.hit(event);
@@ -186,6 +191,7 @@ export class Table {
 
   clear(){
     this.animations=[];
+    this.hover=null;
     for(const field of this.field.children)field.traverse(item=>{
       if(item.userData.ownGeometry)item.geometry.dispose();
     });
@@ -225,6 +231,11 @@ export class Table {
         else animation.finished?.();
       }
     }
+    this.canvas.style.cursor=this.hover?'pointer':'';
+    if(!this.reducedMotion)for(const [action,prop] of this.props){
+      const size=this.down?.prop===action ? .94 : this.hover===action ? 1.06 : 1;
+      prop.scale.setScalar(T.MathUtils.damp(prop.scale.x,size,15,dt));
+    }
     this.mixer?.update(dt);
     this.renderer.render(this.scene,this.camera);
   }
@@ -252,20 +263,29 @@ export class Table {
     const show=(cards,z,reveal,side)=>cards.forEach((card,i)=>{
       const token=this.card(card,(i-(cards.length-1)/2)*.65,z,reveal||i===0);
       if(animation==='hit'&&side==='player'&&i===cards.length-1){
-        newCards.push([token,1.2,-.72,1.65]);
+        newCards.push({token,i,flip:false,x:-1.66-token.parent.position.x,z:1.21-z});
       }else if(animation==='stand'&&side==='dealer'&&i>0){
-        newCards.push([token,0,0,0]);
+        newCards.push({token,i,flip:true,x:0,z:0});
       }
     });
     show(state.rival,-.58,state.revealed,'dealer');
     show(state.player,.47,true,'player');
-    if(newCards.length)this.animate(.34,t=>{
-      const ease=1-Math.pow(1-t,3);
-      for(const [token,y,x,z] of newCards){
-        token.position.set(x*(1-ease),Math.sin(Math.PI*t)*y,z*(1-ease));
-        token.rotation.z=animation==='stand'?(1-ease)*Math.PI:0;
-      }
-    });
+    if(newCards.length&&!this.reducedMotion){
+      const draw=(time)=>{
+        for(const {token,i,flip,x,z} of newCards){
+          const t=T.MathUtils.clamp((time-(flip?(i-1)*.075:0))/(flip?.29:.43),0,1);
+          const ease=1-(1-t)**3;
+          const arc=Math.sin(t*Math.PI);
+          token.position.set(x*(1-ease),flip?arc*.36+(1-ease)*.073:arc*.62,z*(1-ease));
+          token.rotation.z=flip?Math.PI*(1-ease):0;
+          token.rotation.y=flip?0:(1-ease)*.52;
+          token.rotation.x=-.16+(flip?-.15:.28)*arc;
+        }
+      };
+      const duration=animation==='stand'?.29+Math.max(0,state.rival.length-2)*.075:.43;
+      draw(0);
+      this.animate(duration,t=>draw(t*duration));
+    }
     if(state.revealed)return;
     const deck=this.prop('hit',-1.66,1.21);
     for(let i=0;i<4;i++){

@@ -37,7 +37,9 @@ function renderProps(){
     }
     labelsKey=key;
   }
+  labels.classList.toggle('choice-bar',game==='rps' && mode==='play');
   for(const button of labels.children){
+    if(game==='rps'){button.hidden=false;continue;}
     const point=table.position(button.dataset.prop);
     button.hidden=!point;
     if(point){button.style.left=100*point.x+'%';button.style.top=100*point.y+'%';}
@@ -110,7 +112,10 @@ async function begin(){
  if(mode==='menu')music.pause();
 }
 function act(action){
- if(mode!=='play'||!table.props.has(action)||Date.now()+offset>=run.round.deadline)return;
+ if(mode!=='play'||waiting||!playLabels[game].some(([id])=>id===action))return;
+ const choice=labels.querySelector('[data-prop="'+action+'"]');
+ if(choice)choice.setAttribute('aria-pressed','true');
+ note((choice?.getAttribute('aria-label')||action)+' · Submitting…');
  void operation('act',{id:run.id,seq:run.seq,action});
 }
 node('start').addEventListener('click',begin);

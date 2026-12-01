@@ -5,7 +5,7 @@ import { gameAuth, gameUser } from './auth.js';
 const game='all-ways-luck';
 const keys=Object.keys(games);
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
-const startRound=(name,now,deadline)=>({name,hand:makeRound(name),deadline:deadline??now+15000+(name==='jester'?1720:0)});
+const startRound=(name,now,deadline)=>({name,hand:makeRound(name),deadline:deadline??now+15000});
 const randomGame=()=>keys[Math.floor(Math.random()*keys.length)];
 const points=hand=>count(hand.map(card=>card.rank));
 
@@ -53,7 +53,7 @@ export class Runs extends DurableObject {
    round.outcome='loss';round.caption='Time ran out';
   }
   if(outcome==='win'){
-   run.wins++;round.advanceAt=now+1400;
+   run.wins++;round.advanceAt=now+(round.name==='jester'?3200:1400);
    if(run.wins===10)this.queue(run,'luck-settle',{charge:0});
    if(run.wins%30===0)this.queue(run,'luck-reward',{milestone:run.wins/30});
    return;
@@ -75,7 +75,7 @@ export class Runs extends DurableObject {
  }
  apply(run,action,now){
   const r=run.round,{name,hand}=r;
-  if(r.outcome||run.ended || (name==='jester'&&r.deadline-now>15000))return false;
+  if(r.outcome||run.ended)return false;
   if(name==='blackjack'){
    if(action==='hit'){
     hand.player.push(hand.deck.pop());
@@ -94,8 +94,9 @@ export class Runs extends DurableObject {
    const yours=hand.sticks[r.selected];
    this.finish(run,compare(yours,hand.rival),'Stick '+yours+' vs. '+hand.rival,now);
   }else if(name==='jester'&&/^jester:[0-2]$/.test(action)){
-   const yours=Number(action.slice(-1))===hand.target;
-   this.finish(run,compare(Number(yours),Number(hand.rival===hand.target)),yours?'You found the Jester':'The Jester was under cover '+(hand.target+1),now);
+   r.selected=Number(action.slice(-1));
+   const yours=r.selected===hand.target;
+   this.finish(run,yours?'loss':'win','Card '+(r.selected+1)+(yours?' was the Jester':' was safe')+' · Jester: card '+(hand.target+1),now);
   }else return false;
   return true;
  }

@@ -28,7 +28,7 @@ function renderProps(){
       button.type='button';
       button.className='prop';
       button.dataset.prop=id;
-      button.setAttribute('aria-label',text||((game==='jester'?'Lift cover ':'Pull stick ')+letter(index)));
+      button.setAttribute('aria-label',text||((game==='jester'?'Draw card ':'Pull stick ')+letter(index)));
       const number=document.createElement('i');
       number.textContent=letter(index);
       button.append(number,text||'');
@@ -86,11 +86,7 @@ function receive(data){
  else if(game==='dice'){
   if(ending&&r.caption!=='Time ran out')table.roll(state,0,()=>{});
   else table.diceCup();
- }else if(!ending){
-  mode='shuffle';
-  intro=table.jester();
-  intro.slots=table.jesterMix(intro,state,()=>{if(mode==='shuffle'){mode='play';renderProps();}});
- }else if(intro&&Number.isInteger(state.target))table.jesterReveal(intro,state);
+ }else table.jester(state);
  if(ending){
   const heading=run.ended?'Run over':r.outcome==='win'?'You win':r.outcome==='tie'?'Tie':'Run over';
   note(heading+' · '+r.caption+(run.ended&&run.charge?' · '+run.charge+' tokens lost':''));

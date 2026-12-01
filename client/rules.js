@@ -3,7 +3,7 @@ export const games = {
   rps:{ name:'Rock Paper Scissors', hint:'Choose a piece to throw it against the dealer.' },
   dice:{ name:'Dice Duel', hint:'Flick the dice cup or tap it to roll.' },
   chopsticks:{ name:'Hidden Chopsticks', hint:'Pull a covered stick. The longer stick wins.' },
-  jester:{ name:'Find the Jester', hint:'Watch the gold Jester and follow its cover.' },
+  jester:{ name:'Avoid the Jester', hint:'Draw one card. The Jester ends your run.' },
 };
 
 export const options=['rock','paper','scissors'];
@@ -41,12 +41,5 @@ export function makeRound(id,random=Math.random){
   if(id==='dice')return {player:1+pick(6),rival:1+pick(6)};
   if(id==='rps')return { rival:options[pick(3)] };
   if(id==='chopsticks')return { sticks:shuffle([1,2,3,4,5],random),rival:1+pick(5) };
-  const initial=pick(3), swaps=[];
-  let target=initial;
-  for(let i=0;i<4;i++){
-    const a=pick(3),b=(a+1+pick(2))%3;
-    swaps.push([a,b]);
-    if(target===a)target=b; else if(target===b)target=a;
-  }
-  return { initial,swaps,target,rival:pick(3) };
+  return {target:pick(3)};
 }

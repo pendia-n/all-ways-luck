@@ -23,16 +23,6 @@ test('dice compares actual pips and hidden sticks contain varied lengths',()=>{
  assert.deepEqual(makeRound('chopsticks',()=>.5).sticks.toSorted(),[1,2,3,4,5]);
  assert.notDeepEqual(makeRound('chopsticks',()=>.5).sticks,[1,2,3,4,5]);
 });
-test('jester location tracks each cover through the shuffle and reaches all three slots',()=>{
- const targets=new Set();
- for(let seed=1;seed<60;seed++){
-  let r=seed*0x9e3779b9>>>0;
-  const state=makeRound('jester',()=>{r=(Math.imul(1664525,r)+1013904223)>>>0;return r/4294967296;});
-  const covers=[0,1,2];
-  for(const [a,b] of state.swaps)[covers[a],covers[b]]=[covers[b],covers[a]];
-  assert.equal(covers[state.target],state.initial);
-  targets.add(state.target);
- }
- assert.equal(targets.size,3);
- assert.equal(new Set(shuffle([0,1,2,3,4])).size,5);
+test('one hidden Jester can occupy any slot',()=>{
+ for(let i=0;i<3;i++)assert.deepEqual(makeRound('jester',()=>(i+.5)/3),{target:i});
 });

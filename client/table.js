@@ -47,6 +47,10 @@ function cardTexture(card){
     ctx.fillStyle=card?'#fff1d2':'#783e52';ctx.fillRect(0,0,256,352);
     ctx.strokeStyle=card?'#c8a476':'#e0bb83';ctx.lineWidth=6;ctx.strokeRect(14,14,228,324);
     ctx.strokeStyle=card?'#a18f66':'#c89572';ctx.lineWidth=2;ctx.strokeRect(23,23,210,306);
+    if(card?.suit===4){
+      ctx.textAlign='center';ctx.fillStyle='#89254e';ctx.font='90px serif';ctx.fillText('🃏',128,180);
+      ctx.font='bold 43px Georgia';ctx.fillText('JESTER',128,256);return;
+    }
     if(card){
       ctx.fillStyle=hue;ctx.font='bold 44px Georgia';ctx.textAlign='left';
       ctx.fillText(cardRank(card.rank),31,65);
@@ -408,62 +412,18 @@ export class Table {
     });
   }
 
-  jester(){
+  jester(state){
     this.clear();
-    const pawn=this.prop(null,0,.62);
-    model(pawn,baseHex,brass,[0,.105,0],[.52,.21,.52]);
-    model(pawn,smoothOrb,cream,[0,.39,0],[.39,.44,.39]);
-    for(const side of [-1,1]){
-      const spike=model(pawn,baseHex,burgundy,[side*.145,.56,0],[.15,.35,.16]);
-      spike.rotation.z=-side*.47;
-      model(pawn,smoothOrb,brass,[side*.23,.72,0],[.14,.14,.14]);
-    }
-    const covers=Array.from({length:3},(_,i)=>{
-      const cup=this.prop(null,(i-1)*1.24,.62);
-      const back=this.card(null,0,0,false,cup);
-      back.scale.set(1.65,1.25,1.48);
-      return cup;
-    });
-    return {pawn,covers};
-  }
-
-  jesterMix(pieces,state,finished){
-    const {pawn,covers}=pieces;
-    const slots=[...covers];
-    pawn.position.x=(state.initial-1)*1.24;
-    slots[state.initial].position.y=1.78;
-    const sequence=(index)=>{
-      if(index>=state.swaps.length){
-        slots.forEach((cover,i)=>{
-          cover.userData.action='jester:'+i;
-          this.props.set(cover.userData.action,cover);
-        });
-        finished();
-        return;
+    const revealed=Number.isInteger(state.target);
+    for(let i=0;i<3;i++){
+      const group=this.prop(revealed?null:'jester:'+i,(i-1)*1.24,.62);
+      const face=i===state.target?{rank:0,suit:4}:{rank:1,suit:i};
+      const card=this.card(revealed?face:null,0,0,revealed,group);
+      card.scale.set(1.65,1.25,1.48);
+      if(revealed){
+        group.position.z+=i===state.choice?.38:0;
+        this.animate(.36,t=>{card.rotation.z=(1-t)*Math.PI;card.rotation.x=-.25*t});
       }
-      const [a,b]=state.swaps[index], first=slots[a],second=slots[b],from=first.position.x,to=second.position.x;
-      this.animate(.26,t=>{
-        first.position.x=from+(to-from)*t;
-        second.position.x=to+(from-to)*t;
-        const bend=Math.sin(t*Math.PI)*.39;
-        first.position.z=.62+bend;second.position.z=.62-bend;
-      },()=>{
-        [slots[a],slots[b]]=[second,first];
-        sequence(index+1);
-      });
-    };
-    this.animate(.67,p=>{
-      if(p>.63)slots[state.initial].position.y=1.78-(p-.63)/.37*.87;
-      pawn.visible=p<.84;
-    },()=>sequence(0));
-    return slots;
-  }
-
-  jesterReveal(pieces,state){
-    pieces.pawn.visible=true;
-    pieces.pawn.position.x=(state.target-1)*1.24;
-    const cover=pieces.slots[state.target];
-    this.props.clear();
-    this.animate(.28,t=>{ cover.position.y=.91+t*.67;cover.rotation.x=-2.4*t; });
+    }
   }
 }

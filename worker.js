@@ -5,6 +5,7 @@ import { gameAuth, gameUser } from './auth.js';
 const game='all-ways-luck';
 const keys=Object.keys(games);
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
+const INPUT_GRACE_MS=1200;
 const startRound=(name,now,deadline)=>({name,hand:makeRound(name),deadline:deadline??now+15000});
 const randomGame=()=>keys[Math.floor(Math.random()*keys.length)];
 const points=hand=>count(hand.map(card=>card.rank));
@@ -69,7 +70,7 @@ export class Runs extends DurableObject {
    run.round=r.outcome==='tie'?startRound(r.name,now,r.deadline):startRound(randomGame(),now);
    run.seq++;
   }
-  if(now>=run.round.deadline&&(!run.round.outcome||run.round.outcome==='tie')){
+  if(now>=run.round.deadline+INPUT_GRACE_MS&&(!run.round.outcome||run.round.outcome==='tie')){
    this.finish(run,'loss','Time ran out',now);run.seq++;
   }
  }
@@ -103,7 +104,7 @@ export class Runs extends DurableObject {
  async save(run){
   await this.ctx.storage.put('run',run);
   const r=run.round;
-  const alarm=run.pending.length?Date.now()+100:run.ended||!r?null:r.advanceAt??r.deadline;
+  const alarm=run.pending.length?Date.now()+100:run.ended||!r?null:r.advanceAt??r.deadline+INPUT_GRACE_MS;
   if(alarm!==null)await this.ctx.storage.setAlarm(Math.max(Date.now()+25,alarm));
   else await this.ctx.storage.deleteAlarm();
  }

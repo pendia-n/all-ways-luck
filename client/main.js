@@ -102,7 +102,7 @@ async function operation(path,body){
  waiting=true;
  try{receive(await request(path,body));}
  catch(error){note(error.message);}
- finally{waiting=false;}
+ finally{waiting=false;for(const choice of labels.children)choice.removeAttribute('aria-pressed');}
 }
 async function begin(){
  if(!table)return;
@@ -112,7 +112,7 @@ async function begin(){
  if(mode==='menu')music.pause();
 }
 function act(action){
- if(mode!=='play'||waiting||!playLabels[game].some(([id])=>id===action))return;
+ if(mode!=='play'||waiting||Date.now()+offset>=run.round.deadline||!playLabels[game].some(([id])=>id===action))return;
  const choice=labels.querySelector('[data-prop="'+action+'"]');
  if(choice)choice.setAttribute('aria-pressed','true');
  note((choice?.getAttribute('aria-label')||action)+' · Submitting…');

@@ -45,6 +45,6 @@ footer p{margin:0}
 #hand-readout{position:absolute;bottom:4rem;left:50%;transform:translateX(-50%);width:max-content;max-width:96%;padding:.44rem .72rem;background:#22141bed;border:1px solid #e8bb71;border-radius:.32rem;font:700 clamp(1rem,4vw,1.5rem)/1.2 system-ui;overflow-wrap:anywhere;pointer-events:none}
 #retry{bottom:7.1rem}
 
-.labels.choice-bar{display:flex;justify-content:center;align-items:end;gap:.45rem;padding:0 .45rem .65rem}
+#prop-labels.choice-bar{display:flex;justify-content:center;align-items:end;gap:.45rem;padding:0 .45rem .65rem}
 .choice-bar .prop{position:static;transform:none;min-height:44px;min-width:76px;padding:.4rem;font-size:.85rem;pointer-events:auto}
 .choice-bar .prop[aria-pressed=true]{background:#ffcf80;color:#302035}

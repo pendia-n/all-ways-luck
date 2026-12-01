@@ -1,11 +1,10 @@
 import { games, cardRank, count } from './rules.js';
 import { Table } from './table.js';
-import { score } from './music.js';
 
 const node=id=>document.getElementById(id);
 const label=(element,key)=>{element.dataset.l10n=key;element.textContent=window.balaganText?.(key)??key;};
 const scene=node('scene'),menu=node('menu'),hud=node('hud'),labels=node('prop-labels'),status=node('status');
-const hint=node('hint'),streakLabel=node('streak'),time=node('timer'),retry=node('retry'), music=score('duel');
+const hint=node('hint'),streakLabel=node('streak'),time=node('timer'),retry=node('retry');
 let mode='menu',game='',run=null,seen=-1,previous=performance.now(),offset=0,labelsKey='',intro=null,waiting=false,signed=false;
 let table;
 try{table=new Table(scene,act);}catch{node('start').disabled=true;hint.textContent='This browser could not start 3D.';}
@@ -94,7 +93,6 @@ function receive(data){
   note(heading+' · '+r.caption+(run.ended&&run.charge?' · '+run.charge+' tokens lost':''));
  }else note('');
  retry.hidden=!run.ended;
- if(run.ended)music.pause();
  renderProps();
 }
 async function operation(path,body){
@@ -107,9 +105,7 @@ async function operation(path,body){
 async function begin(){
  if(!table)return;
  if(!signed){location.href='/auth/start';return;}
- music.start();
  await operation('start',{previous:run?.id});
- if(mode==='menu')music.pause();
 }
 function act(action){
  if(mode!=='play'||waiting||Date.now()+offset>=run.round.deadline||!playLabels[game].some(([id])=>id===action))return;
@@ -120,7 +116,6 @@ function act(action){
 }
 node('start').addEventListener('click',begin);
 retry.addEventListener('click',begin);
-node('music').addEventListener('click',e=>{label(e.currentTarget,music.toggle()?'Mute music':'Play music');});
 node('back').addEventListener('click',()=>{
  if(run&&!run.ended&&confirm(window.balaganText?.('End this run? An early loss can cost tokens.')??'End this run? An early loss can cost tokens.'))void operation('leave',{id:run.id,seq:run.seq});
 });

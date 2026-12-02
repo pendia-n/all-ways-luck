@@ -138,7 +138,7 @@ export class Runs extends DurableObject {
      run.round=startRound(name,now);run.seq++;
     }
     if(path==='leave'){
-     if!run.round.outcomethis.finish(run,'loss','Run ended',now);
+     if(!run.round.outcome||run.round.outcome==='tie')this.finish(run,'loss','Run ended',now);
      else {run.ended=true;run.charge=run.wins<5?10:run.wins<10?5:0;if(run.wins<10)this.queue(run,'luck-settle',{charge:run.charge});}
      run.seq++;
     }

@@ -1,11 +1,11 @@
 import * as T from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { cardRank } from './rules.js';
 
 const HEEL=.88, GOLD=0xd29a57, INK=0x2e1a29;
 const suits=['♠','♥','♣','♦'];
-const felt=new T.MeshStandardMaterial({color:0x185746,roughness:.91});
-const brass=new T.MeshStandardMaterial({color:GOLD,metalness:.6,roughness:.43});
+const felt=new T.MeshStandardMaterial({color:0x235b50,roughness:.91});
+const brass=new T.MeshStandardMaterial({color:GOLD,metalness:.6,roughness:.27});
 const wood=new T.MeshStandardMaterial({color:0x462532,roughness:.73});
 const cream=new T.MeshStandardMaterial({color:0xffe5ab,roughness:.56});
 const burgundy=new T.MeshStandardMaterial({color:0x753643,roughness:.56});
@@ -15,9 +15,9 @@ const jade=new T.MeshStandardMaterial({color:0x90be9f,roughness:.51});
 const ink=new T.MeshStandardMaterial({color:INK,roughness:.63});
 const stipple=new T.MeshBasicMaterial({color:0xd9ac68});
 const softJest=new T.MeshStandardMaterial({color:0x814667,roughness:.61});
-const unit=new T.BoxGeometry(1,1,1);
+const unit=new RoundedBoxGeometry(1,1,1,3,.08);
 const baseHex=new T.CylinderGeometry(.5,.5,1,6);
-const baseRound=new T.CylinderGeometry(.5,.5,1,24);
+const baseRound=new T.CylinderGeometry(.5,.5,1,96);
 const smoothOrb=new T.SphereGeometry(.5,24,12);
 const ringBase = new T.TorusGeometry(.5,.022,7,48);
 const spinGeometry=new T.CapsuleGeometry(.5,.65,6,18);
@@ -64,12 +64,17 @@ function cardTexture(card){
   });
 }
 
+const feltCanvas=document.createElement('canvas');feltCanvas.width=feltCanvas.height=128;
+const feltPen=feltCanvas.getContext('2d');feltPen.fillStyle='#e3eadc';feltPen.fillRect(0,0,128,128);
+for(let i=0;i<6000;i++){feltPen.fillStyle=i%2?'#314e4720':'#ffffff30';feltPen.fillRect((i*37.31)%128,(i*17.71)%128,.7,1.4);}
+const feltMap=new T.CanvasTexture(feltCanvas);feltMap.colorSpace=T.SRGBColorSpace;feltMap.wrapS=feltMap.wrapT=T.RepeatWrapping;feltMap.repeat.set(8,8);felt.map=feltMap;
+
 export class Table {
   constructor(canvas, action){
     this.canvas=canvas;this.action=action;
     this.scene=new T.Scene();
-    this.scene.background=new T.Color(0x30202c);
-    this.scene.fog=new T.FogExp2(0x392432,.047);
+    this.scene.background=new T.Color(0x172b32);
+    this.scene.fog=new T.FogExp2(0x172b32,.033);
     this.camera=new T.PerspectiveCamera(47,1,.1,42);
     this.renderer=new T.WebGLRenderer({canvas,antialias:true});
     this.renderer.setPixelRatio(Math.min(1.75,devicePixelRatio));
@@ -83,8 +88,8 @@ export class Table {
     this.textures=new Map();
     this.reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.location=new T.Vector3();
-    this.scene.add(new T.HemisphereLight(0xf6d5cf,0x51375b,2.5));
-    const sun=new T.DirectionalLight(0xffcf92,3.1);
+    this.scene.add(new T.HemisphereLight(0xf6d5cf,0x233d48,1.4));
+    const sun=new T.DirectionalLight(0xffdfae,2.1);
     sun.position.set(-3,7,3);this.scene.add(sun);
     const rim=new T.PointLight(0x84c6b3,27,10);
     rim.position.set(3,3,-2.6);this.scene.add(rim);
@@ -93,31 +98,28 @@ export class Table {
     this.dealer=new T.Group();
     this.dealer.position.set(0,0,-2.5);
     this.scene.add(this.dealer);
-    const stand=new T.Group();
-    model(stand,baseRound,brass,[0,1.78,0],[.9,1.37,.8]);
-    model(stand,baseRound,wood,[0,2.35,0],[.82,.55,.7]);
-    for(const side of [-1,1])model(stand,smoothOrb,cream,[.18*side,2.36,.34],[.17,.12,.075]);
-    this.dealer.add(stand);
-    new GLTFLoader().load('/dealer.glb',gltf=>{
-      const model=gltf.scene;
-      const wrapper=new T.Group();
-      const dealerYaw=-Math.PI/2;
-      wrapper.rotation.y=dealerYaw;
-      wrapper.add(model);
-      this.dealer.add(wrapper);
-      const bounds=new T.Box3().setFromObject(wrapper);
-      const dim=bounds.getSize(new T.Vector3());
-      wrapper.scale.setScalar(3.45/Math.max(.1,dim.y));
-      this.dealer.updateMatrixWorld(true);
-      const fitted=new T.Box3().setFromObject(wrapper),center=fitted.getCenter(new T.Vector3());
-      wrapper.position.set(-center.x,-fitted.min.y-.25,-(center.z+2.5));
-      if(gltf.animations.length){
-        this.mixer=new T.AnimationMixer(model);
-        this.mixer.clipAction(gltf.animations[0]).play();
-      }
-      this.dealer.remove(stand);
-      canvas.dataset.dealer='loaded';
-    });
+    // A code-built, welcoming clockwork host with a readable face and jointed arms.
+    const host=new T.Group();this.dealer.add(host);
+    const shell=new T.MeshPhysicalMaterial({color:0x2d6871,roughness:.28,metalness:.34,clearcoat:.6});
+    const face=new T.MeshStandardMaterial({color:0xf7dfb0,roughness:.6});
+    const darkGlass=new T.MeshPhysicalMaterial({color:0x142a37,roughness:.12,metalness:.25,clearcoat:.8});
+    model(host,spinGeometry,shell,[0,1.63,0],[.73,.72,.56]);
+    model(host,smoothOrb,brass,[0,2.57,0],[1.3,1.21,.85]);
+    model(host,smoothOrb,face,[0,2.56,.23],[1.15,.99,.63]);
+    for(const side of [-1,1]){
+      model(host,smoothOrb,darkGlass,[side*.19,2.61,.53],[.15,.21,.08]);
+      model(host,smoothOrb,cream,[side*.168,2.645,.574],[.038,.052,.025]);
+      const arm=model(host,spinGeometry,shell,[side*.53,1.51,.14],[.16,.52,.16]);arm.rotation.z=side*.42;
+      model(host,smoothOrb,brass,[side*.68,1.22,.19],[.24,.24,.24]);
+      const forearm=model(host,spinGeometry,shell,[side*.68,1.08,.38],[.14,.35,.14]);forearm.rotation.x=-.8;
+      model(host,smoothOrb,face,[side*.68,.95,.62],[.29,.15,.25]);
+    }
+    const smile=new T.EllipseCurve(0,0,.20,.10,Math.PI,Math.PI*2,false,0);
+    const smileLine=new T.CatmullRomCurve3(smile.getPoints(24).map(v=>new T.Vector3(v.x,v.y,0)));
+    const mouth=new T.Mesh(new T.TubeGeometry(smileLine,24,.013,6,false),wood);mouth.position.set(0,2.40,.56);host.add(mouth);
+    const crown=model(host,baseRound,shell,[0,3.08,0],[.72,.10,.65]);
+    model(host,smoothOrb,brass,[0,3.18,0],[.18,.18,.18]);
+    this.host=host;
 
     new ResizeObserver(()=>this.resize()).observe(canvas);
     canvas.addEventListener('pointermove',event=>{
@@ -167,8 +169,8 @@ export class Table {
       const edge=model(this.scene,ringBase,stipple,[0,.921,.18],[5.63*size,3.48*size,.45]);
       edge.rotation.x=-Math.PI/2;
     }
-    const wine=new T.MeshStandardMaterial({color:0x593548,roughness:.92});
-    const alternate=new T.MeshStandardMaterial({color:0x432637,roughness:.86});
+    const wine=new T.MeshStandardMaterial({color:0x214954,roughness:.92});
+    const alternate=new T.MeshStandardMaterial({color:0x193740,roughness:.86});
     for(let i=-12;i<=12;i++){
       const fold=model(this.scene,baseRound,i%2?wine:alternate,[i*.48,2.3,-5.8],[.69,5.4,.49]);
       fold.rotation.z=(i%2?.018:-.018);
@@ -224,6 +226,8 @@ export class Table {
   }
 
   frame(dt){
+    this.hostTime=(this.hostTime??0)+dt;
+    if(this.host&&!this.reducedMotion){this.host.position.y=Math.sin(this.hostTime*1.7)*.025;this.host.rotation.y=Math.sin(this.hostTime*.6)*.035;}
     if(this.animations.length){
       const entries=this.animations;
       this.animations=[];

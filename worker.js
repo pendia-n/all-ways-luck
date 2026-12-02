@@ -50,8 +50,7 @@ export class Runs extends DurableObject {
   const round=run.round;
   round.outcome=outcome;round.caption=caption;
   if(outcome==='tie'){
-   if(round.deadline>now+60){round.advanceAt=Math.min(now+600,round.deadline-30);return;}
-   round.outcome='loss';round.caption='Time ran out';
+   round.advanceAt=now+800;return;
   }
   if(outcome==='win'){
    run.wins++;round.advanceAt=now+(round.name==='jester'?3200:1400);
@@ -66,11 +65,9 @@ export class Runs extends DurableObject {
  advance(run,now){
   const r=run.round;
   if(run.ended||!r)return;
-  if(r.advanceAt&&now>=r.advanceAt){
-   run.round=r.outcome==='tie'?startRound(r.name,now,r.deadline):startRound(randomGame(),now);
-   run.seq++;
-  }
-  if(now>=run.round.deadline+INPUT_GRACE_MS&&(!run.round.outcome||run.round.outcome==='tie')){
+  // Results stay confirmed until the client acknowledges seeing them.
+  // Network or rendering delays cannot consume the next round's clock.
+  if(now>=run.round.deadline+INPUT_GRACE_MS&&!run.round.outcome){
    this.finish(run,'loss','Time ran out',now);run.seq++;
   }
  }
@@ -104,7 +101,7 @@ export class Runs extends DurableObject {
  async save(run){
   await this.ctx.storage.put('run',run);
   const r=run.round;
-  const alarm=run.pending.length?Date.now()+100:run.ended||!r?null:r.advanceAt??r.deadline+INPUT_GRACE_MS;
+  const alarm=run.pending.length?Date.now()+100:run.ended||!r||r.outcome?null:r.deadline+INPUT_GRACE_MS;
   if(alarm!==null)await this.ctx.storage.setAlarm(Math.max(Date.now()+25,alarm));
   else await this.ctx.storage.deleteAlarm();
  }
@@ -136,8 +133,12 @@ export class Runs extends DurableObject {
     if(!held?.ok)return json({error:'The Balagan wallet is unavailable.'},503);
     run.round=startRound(randomGame(),Date.now());
    }else if(run?.round&&!run.ended&&input.id===run.id&&input.seq===run.seq){
+    if(path==='next'&&run.round.outcome&&now>=(run.round.advanceAt??0)){
+     const name=run.round.outcome==='tie'?run.round.name:randomGame();
+     run.round=startRound(name,now);run.seq++;
+    }
     if(path==='leave'){
-     if(!run.round.outcome||run.round.outcome==='tie')this.finish(run,'loss','Run ended',now);
+     if!run.round.outcomethis.finish(run,'loss','Run ended',now);
      else {run.ended=true;run.charge=run.wins<5?10:run.wins<10?5:0;if(run.wins<10)this.queue(run,'luck-settle',{charge:run.charge});}
      run.seq++;
     }

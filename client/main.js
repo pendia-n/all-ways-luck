@@ -6,6 +6,7 @@ const label=(element,key)=>{element.dataset.l10n=key;element.textContent=window.
 const scene=node('scene'),menu=node('menu'),hud=node('hud'),labels=node('prop-labels'),status=node('status');
 const hint=node('hint'),streakLabel=node('streak'),time=node('timer'),retry=node('retry');
 let mode='menu',game='',run=null,seen=-1,previous=performance.now(),offset=0,labelsKey='',intro=null,waiting=false,signed=false;
+let resultShownAt=0;
 let table;
 try{table=new Table(scene,act);}catch{node('start').disabled=true;hint.textContent='This browser could not start 3D.';}
 const letter=index=>Number(index)+1;
@@ -67,6 +68,7 @@ function receive(data){
  offset=data.now-Date.now();
  if(!data.run)return;
  const old=run,newRun=old?.id!==data.run.id;
+ if(!newRun&&data.run.seq<old.seq)return;
  run=data.run;
  if(seen===run.seq&&!newRun&&mode!=='menu')return;
  seen=run.seq;
@@ -80,6 +82,7 @@ function receive(data){
  if(game==='blackjack')readHand(r.hand);
  const ending=Boolean(r.outcome);
  mode=ending?'result':'play';
+ if(ending)resultShownAt=performance.now();
  const state=r.hand;
  if(game==='blackjack')table.blackjack(state,ending?'stand':oldGame===game&&!newRun&&old?.round.hand.player?.length<state.player.length?'hit':undefined);
  else if(game==='rps')table.rps(state.choice?state:{});
@@ -108,7 +111,7 @@ async function begin(){
  await operation('start',{previous:run?.id});
 }
 function act(action){
- if(mode!=='play'||waiting||Date.now()+offset>=run.round.deadline||!playLabels[game].some(([id])=>id===action))return;
+ if(mode!=='play'||waiting||Date.now()+offset>=run.round.deadline+600||!playLabels[game].some(([id])=>id===action))return;
  const choice=labels.querySelector('[data-prop="'+action+'"]');
  if(choice)choice.setAttribute('aria-pressed','true');
  note((choice?.getAttribute('aria-label')||action)+' · Submitting…');
@@ -132,7 +135,9 @@ function tick(now){
   time.querySelector('strong').textContent=Math.ceil(remain);
   time.querySelector('progress').value=remain;
   time.classList.toggle('low',remain<=4);
-  if((run.round.advanceAt&&ms>=run.round.advanceAt)||(!run.round.outcome&&remain<=0)){
+  if(run.round.outcome&&now-resultShownAt>=(game==='jester'?3200:1600)){
+   if(now>lastRefresh+500){lastRefresh=now;void operation('next',{id:run.id,seq:run.seq});}
+  }else if(!run.round.outcome&&remain<=0){
    if(now>lastRefresh+500){lastRefresh=now;void operation('state');}
   }
  }

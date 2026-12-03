@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { games, makeRound, count, compare, handResult, throwRps } from './client/rules.js';
 import { gameAuth, gameUser } from './auth.js';
+import { lossFee, recordOutcome } from './run-rules.js';
 
 const game='all-ways-luck';
 const keys=Object.keys(games);
@@ -43,7 +44,7 @@ export class Runs extends DurableObject {
   else if(name==='chopsticks')cards={sticks:[null,null,null,null,null]};
   return json({now:Date.now(),run:{id:run.id,wins:run.wins,seq:run.seq,ended:run.ended,
    round:{name,hand:cards,deadline,outcome:round.outcome,caption:round.caption,advanceAt:round.advanceAt},
-   charge:run.charge??0,earned:Math.floor(run.wins/30)*10}});
+   charge:run.charge??0,failures:run.failures??0,rounds:run.rounds??run.wins,earned:Math.floor(run.wins/30)*10}});
  }
  queue(run,path,extra){run.pending.push({path,extra});}
  finish(run,outcome,caption,now){
@@ -52,15 +53,18 @@ export class Runs extends DurableObject {
   if(outcome==='tie'){
    round.advanceAt=now+800;return;
   }
+  const result=recordOutcome(run,outcome);
   if(outcome==='win'){
-   run.wins++;round.advanceAt=now+(round.name==='jester'?3200:1400);
+   round.advanceAt=now+(round.name==='jester'?3200:1400);
    if(run.wins===10)this.queue(run,'luck-settle',{charge:0});
    if(run.wins%30===0)this.queue(run,'luck-reward',{milestone:run.wins/30});
    return;
   }
-  run.ended=true;
-  run.charge=run.wins<5?10:run.wins<10?5:0;
-  if(run.wins<10)this.queue(run,'luck-settle',{charge:run.charge});
+  if(result.ended){
+   run.ended=true;
+   run.charge=lossFee(run.rounds);
+   this.queue(run,'luck-settle',{charge:run.charge});
+  }
  }
  advance(run,now){
   const r=run.round;
@@ -125,7 +129,7 @@ export class Runs extends DurableObject {
    if(path==='start'&&(!run?.round||run.ended&&input.previous===run.id)){
     if(run?.pending.length&&!(await this.settle(run)))return json({error:'The wallet is still settling the last run.'},503);
     if(!run||run.round){
-     run={id:crypto.randomUUID(),uid,wins:0,seq:0,pending:[],ended:false};
+     run={id:crypto.randomUUID(),uid,wins:0,failures:0,rounds:0,seq:0,pending:[],ended:false};
      await this.ctx.storage.put('run',run);
     }
     const held=await this.wallet('luck-hold',{userId:uid,runId:run.id}).catch(()=>null);
@@ -139,7 +143,7 @@ export class Runs extends DurableObject {
     }
     if(path==='leave'){
      if(!run.round.outcome||run.round.outcome==='tie')this.finish(run,'loss','Run ended',now);
-     else {run.ended=true;run.charge=run.wins<5?10:run.wins<10?5:0;if(run.wins<10)this.queue(run,'luck-settle',{charge:run.charge});}
+     if(!run.ended){run.ended=true;run.charge=lossFee(run.rounds??run.wins);this.queue(run,'luck-settle',{charge:run.charge});}
      run.seq++;
     }
     if(path==='act'&&typeof input.action==='string'&&this.apply(run,input.action,now))run.seq++;

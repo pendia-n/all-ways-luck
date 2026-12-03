@@ -3,7 +3,7 @@ export const games = {
   rps:{ name:'Rock Paper Scissors', hint:'Choose a piece to throw it against the dealer.' },
   dice:{ name:'Dice Duel', hint:'Flick the dice cup or tap it to roll.' },
   chopsticks:{ name:'Hidden Chopsticks', hint:'Pull a covered stick. The longer stick wins.' },
-  jester:{ name:'Avoid the Jester', hint:'Draw one card. The Jester ends your run.' },
+  jester:{ name:'Avoid the Jester', hint:'Pick one card. The hidden Jester counts as a loss; three losses end the run.' },
 };
 
 export const options=['rock','paper','scissors'];

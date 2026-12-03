@@ -48,3 +48,5 @@ footer p{margin:0}
 #prop-labels.choice-bar{display:flex;justify-content:center;align-items:end;gap:.45rem;padding:0 .45rem .65rem}
 .choice-bar .prop{position:static;transform:none;min-height:44px;min-width:76px;padding:.4rem;font-size:.85rem;pointer-events:auto}
 .choice-bar .prop[aria-pressed=true]{background:#ffcf80;color:#302035}
+
+#losses{font:650 .72rem system-ui;color:#e6bc9f;white-space:nowrap}#losses b{color:#ffb18e}

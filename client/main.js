@@ -92,8 +92,8 @@ function receive(data){
   else table.diceCup();
  }else table.jester(state);
  if(ending){
-  const heading=run.ended?'Run over':r.outcome==='win'?'You win':r.outcome==='tie'?'Tie':'Run over';
-  note(heading+' · '+r.caption+(run.ended&&run.charge?' · '+run.charge+' tokens lost':''));
+  const heading=run.ended?(run.failures>=3?'Three losses. Run over.':'Run ended'):r.outcome==='win'?'You win':r.outcome==='tie'?'Tie':'Loss '+run.failures+' of 3. Your run continues.';
+  note(translated(heading)+' · '+r.caption+(run.ended&&run.charge?' · '+run.charge+' tokens lost':''));
  }else note('');
  retry.hidden=!run.ended;
  renderProps();

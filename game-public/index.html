@@ -17,12 +17,12 @@
       <canvas id="scene" aria-label="Tabletop and machine dealer"></canvas>
       <section id="menu">
         <h1>All Ways<br> Luck</h1>
-        <p data-l10n="Beat the dealer in five fast tabletop games. One loss ends the streak.">Beat the dealer in five fast tabletop games. One loss ends the streak.</p>
+        <p data-l10n="Beat the dealer in five fast tabletop games. Three losses end the run.">Beat the dealer in five fast tabletop games. Three losses end the run.</p>
         <button type="button" class="gold" id="start" data-l10n="Start run">Start run</button>
-        <p data-l10n="Start free with a 15-token balance. Lose 10 tokens in rounds 1–5 or 5 in rounds 6–10. Each 30 wins in one run earns 10 tokens.">Start free with a 15-token balance. Lose 10 tokens in rounds 1–5 or 5 in rounds 6–10. Each 30 wins in one run earns 10 tokens.</p>
+        <p data-l10n="A 15-token balance is required. Starting is free. Three losses end the run. Losing in rounds 1–5 costs 10 tokens; rounds 6–10 cost 5; after round 10, losses are free. Every 30 wins in one run earns 10 tokens.">A 15-token balance is required. Starting is free. Three losses end the run. Losing in rounds 1–5 costs 10 tokens; rounds 6–10 cost 5; after round 10, losses are free. Every 30 wins in one run earns 10 tokens.</p>
       </section>
       <div id="hud" hidden>
-        <div class="score"><span id="round-name"></span><span id="streak"></span></div>
+        <div class="score"><span id="round-name"></span><span id="streak"></span><span id="losses" role="meter" aria-label="Losses" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0"><span data-l10n="Losses">Losses</span> <b id="failure-count">0/3</b></span></div>
         <div id="timer" role="timer"><strong>15</strong><progress value="15" max="15" aria-label="Seconds remaining"></progress></div>
       </div>
       <div id="hand-readout" aria-live="polite" hidden></div>

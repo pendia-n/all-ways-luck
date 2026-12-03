@@ -54,6 +54,7 @@ async function request(path,payload){
  return data;
 }
 function note(message){status.textContent=message;status.hidden=!message;}
+const translated=key=>window.balaganText?.(key)??key;
 function menuView(){
  mode='menu';menu.hidden=false;hud.hidden=true;labels.hidden=true;retry.hidden=true;node('back').hidden=true;
  node('hand-readout').hidden=true;
@@ -78,6 +79,9 @@ function receive(data){
  node('round-name').textContent=games[game].name;
  hint.textContent=games[game].hint;
  streakLabel.textContent=run.wins+' won · '+run.earned+' tokens earned';
+ const failures=Math.max(0,Math.min(3,Number(run.failures)||0));
+ node('failure-count').textContent=failures+'/3';
+ node('losses').setAttribute('aria-valuenow',String(failures));
  node('hand-readout').hidden=game!=='blackjack';
  if(game==='blackjack')readHand(r.hand);
  const ending=Boolean(r.outcome);
